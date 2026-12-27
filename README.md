@@ -13,7 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/so8uj/so8uj-mouse-share/releases/latest/download/so8ujMouseShare.exe"><b>Download</b></a>
+  <a href="https://github.com/so8uj/so8uj-mouse-share/releases/latest/download/so8ujMouseShare.exe"><b>Download</b></a> &middot;
+  <a href="https://mouse-control.so8uj.com/">Website</a>
 </p>
 
 <p align="center"><img src="assets/screenshot.png" alt="The Mouse Share window" width="520"></p>
