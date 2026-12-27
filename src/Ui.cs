@@ -175,7 +175,16 @@ namespace So8uj.MouseShare
             Color text = kind == ButtonKind.Secondary ? Theme.Text : Color.White;
             Color border = kind == ButtonKind.Secondary ? Theme.Border : fill;
             if (hover && Enabled) fill = kind == ButtonKind.Secondary ? Theme.Back : ControlPaint.Light(fill, 0.25f);
-            if (!Enabled) text = Theme.Muted;
+            if (!Enabled)
+            {
+                // The chosen tab keeps its dark fill and white text; the rest turn grey.
+                if (kind == ButtonKind.Selected) text = Color.White;
+                else
+                {
+                    fill = border = Theme.Border;
+                    text = Theme.Muted;
+                }
+            }
 
             e.Graphics.Clear(Parent == null ? Theme.Card : Parent.BackColor);
             Theme.Fill(e.Graphics, new RectangleF(0, 0, Width - 1, Height - 1), 8 * DeviceDpi / 96f, fill, border);

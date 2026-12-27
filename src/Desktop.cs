@@ -13,6 +13,10 @@ namespace So8uj.MouseShare
         void Key(int vk, int scan, bool extended, bool down);
         /// <summary>Makes Windows draw the pointer even when no mouse is plugged in.</summary>
         void ForcePointer(bool on);
+        /// <summary>Connected to or disconnected from the Main PC.</summary>
+        void Linked(bool on);
+        /// <summary>Version and pointer state, for the activity log.</summary>
+        string Describe();
         /// <summary>Shows or hides the layer that hides this PC's cursor while another PC is controlled.</summary>
         void SetShield(bool on);
         string GetClipboard();

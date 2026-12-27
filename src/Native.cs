@@ -122,14 +122,21 @@ namespace So8uj.MouseShare
                     keys.dwFlags |= MKF_MOUSEKEYSON | MKF_AVAILABLE;
                     if (keys.iMaxSpeed < 10) keys.iMaxSpeed = 40;
                     if (keys.iTimeToMaxSpeed < 1000) keys.iTimeToMaxSpeed = 3000;
-                    forced = MouseKeysInfo(SPI_SETMOUSEKEYS, size, ref keys, 0);
+                    forced = MouseKeysInfo(SPI_SETMOUSEKEYS, size, ref keys, 2 /* SPIF_SENDCHANGE */);
                 }
                 else
                 {
-                    MouseKeysInfo(SPI_SETMOUSEKEYS, size, ref before, 0);
+                    MouseKeysInfo(SPI_SETMOUSEKEYS, size, ref before, 2);
                     forced = false;
                 }
             }
+        }
+
+        public static bool MouseKeysOn()
+        {
+            MOUSEKEYS keys = new MOUSEKEYS();
+            keys.cbSize = (uint)Marshal.SizeOf(typeof(MOUSEKEYS));
+            return MouseKeysInfo(0x36 /* SPI_GETMOUSEKEYS */, keys.cbSize, ref keys, 0) && (keys.dwFlags & 1) != 0;
         }
 
         public static void MakeDpiAware()

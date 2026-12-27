@@ -28,7 +28,7 @@ namespace So8uj.MouseShare
         private readonly TextBox passwordBox, addressBox;
         private readonly CheckBox lockScreen = new CheckBox();
         private readonly Label firewallLabel = new Label();
-        private readonly FlatButton allowButton = new FlatButton(), blockButton = new FlatButton();
+        private readonly FlatButton allowButton = new FlatButton(), blockButton = new FlatButton(), logButton = new FlatButton();
         private readonly Timer serviceTimer = new Timer();
         private bool serviceMode = ServiceSetup.Installed, changingService;
         private readonly Label addressLabel = new Label(), hint = new Label(), layoutHint = new Label();
@@ -54,7 +54,7 @@ namespace So8uj.MouseShare
         private void BuildUi()
         {
             SuspendLayout();
-            Text = Program.Title;
+            Text = Program.Title + " " + Application.ProductVersion;
             Font = new Font("Segoe UI", 9.5f);
             ClientSize = new Size(700, 640);
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -141,7 +141,7 @@ namespace So8uj.MouseShare
 
             // Card 3: what happened.
             Card activity = NewCard(16, 488, 668, 108);
-            activity.Controls.Add(Text_("Activity", 16, 10, 200, 22, new Font("Segoe UI Semibold", 10.5f), Theme.Text));
+            activity.Controls.Add(Text_("Activity", 16, 10, 70, 22, new Font("Segoe UI Semibold", 10.5f), Theme.Text));
             log.SetBounds(16, 36, 636, 64);
             log.IntegralHeight = false;
             log.BorderStyle = BorderStyle.None;
@@ -157,7 +157,17 @@ namespace So8uj.MouseShare
             blockButton.Text = "Block";
             blockButton.SetBounds(578, 6, 74, 28);
             blockButton.Click += delegate { ChangeFirewall(false); };
-            activity.Controls.AddRange(new Control[] { firewallLabel, allowButton, blockButton });
+            logButton.Text = "Copy log";
+            logButton.SetBounds(92, 6, 86, 28);
+            logButton.Click += delegate
+            {
+                string[] lines = new string[log.Items.Count];
+                for (int i = 0; i < lines.Length; i++) lines[i] = log.Items[i].ToString();
+                if (lines.Length == 0) return;
+                try { Clipboard.SetText(string.Join(Environment.NewLine, lines)); AddLog("Log copied."); }
+                catch (System.Runtime.InteropServices.ExternalException) { AddLog("Clipboard is busy, try again."); }
+            };
+            activity.Controls.AddRange(new Control[] { logButton, firewallLabel, allowButton, blockButton });
 
             autoStart.Text = "Start with Windows";
             autoStart.SetBounds(20, 606, 160, 24);
@@ -237,6 +247,21 @@ namespace So8uj.MouseShare
             catch (System.Runtime.InteropServices.ExternalException) { copyButton.Text = "Busy"; }
             copiedTimer.Stop();
             copiedTimer.Start();
+        }
+
+        /// <summary>The service runs its own copy of the app, which a new download does not replace.</summary>
+        private void CheckServiceVersion()
+        {
+            if (!serviceMode || ServiceSetup.InstalledVersion == Application.ProductVersion) return;
+            string old = ServiceSetup.InstalledVersion ?? "unknown";
+            AddLog("The background service still runs version " + old + ".");
+            if (MessageBox.Show(this, "The lock screen service still runs version " + old + ".\n\n" +
+                    "Update it to " + Application.ProductVersion + " now? Windows will ask for administrator permission.",
+                    Program.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (ServiceSetup.RequestInstall(settings.Password, settings.Address)) AddLog("Background service updated.");
+            else AddLog("Service not updated (administrator permission is needed).");
+            serviceMode = ServiceSetup.Installed;
+            RefreshUi();
         }
 
         private ServiceSetup.Firewall ShowFirewall()
@@ -465,7 +490,14 @@ namespace So8uj.MouseShare
                     {
                         OnUi(delegate { settings.LastAddress = ip; settings.Save(); });
                     };
-                    client.Connected += delegate(bool up) { OnUi(delegate { clientConnected = up; RefreshStatus(); }); };
+                    client.Connected += delegate(bool up)
+                    {
+                        OnUi(delegate
+                        {
+                            clientConnected = up;
+                            RefreshStatus();
+                        });
+                    };
                     client.Start();
                     AddLog("Started.");
                 }
@@ -501,6 +533,7 @@ namespace So8uj.MouseShare
             client = null;
             clientConnected = false;
             Native.ForcePointer(false);
+            PointerOverlay.Set(false, false);
         }
 
         private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
@@ -517,6 +550,7 @@ namespace So8uj.MouseShare
             {
                 CreateHandle();
                 BeginInvoke((MethodInvoker)delegate { ShowFirewall(); });
+                BeginInvoke((MethodInvoker)CheckServiceVersion);
                 // Started by Windows (hidden) means: start sharing right away.
                 if (settings.Running || startHidden) BeginInvoke((MethodInvoker)StartSharing);
                 if (startHidden) value = false;

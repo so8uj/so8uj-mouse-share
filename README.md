@@ -32,7 +32,7 @@
 
 - Mouse, buttons, wheel and keyboard sharing
 - Text clipboard follows the mouse
-- Shows the pointer on PCs that have no mouse plugged in (uses Windows Mouse Keys while controlled, so with Num Lock off the number pad moves the pointer)
+- Shows the pointer on PCs that have no mouse plugged in (draws it if Windows will not; also switches on Mouse Keys while controlled, so with Num Lock off the number pad moves the pointer)
 - Finds the Main PC automatically (or type its IP)
 - Encrypted and password protected (AES-256 + HMAC-SHA256)
 - Firewall status with Allow and Block buttons

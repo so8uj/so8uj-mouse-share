@@ -22,7 +22,26 @@ namespace So8uj.MouseShare
         public void Mouse(uint flags, int data) { Native.Mouse(flags, data, 0, 0); }
         public void Key(int vk, int scan, bool extended, bool down) { Native.Key(vk, scan, extended, down); }
 
-        public void ForcePointer(bool on) { Native.ForcePointer(on); }
+        private bool linked, controlled;
+
+        public void Linked(bool on)
+        {
+            linked = on;
+            PointerOverlay.Set(linked, controlled);
+        }
+
+        public void ForcePointer(bool on)
+        {
+            controlled = on;
+            Native.ForcePointer(on);
+            PointerOverlay.Set(linked, controlled);
+        }
+
+        public string Describe()
+        {
+            return "Version " + Application.ProductVersion + (controlled ? ", controlled" : ", waiting") +
+                ", " + PointerOverlay.Describe() + ", Mouse Keys " + (Native.MouseKeysOn() ? "on" : "off");
+        }
 
         public void SetShield(bool on)
         {
@@ -81,6 +100,7 @@ namespace So8uj.MouseShare
         public void Dispose()
         {
             Native.ForcePointer(false);
+            PointerOverlay.Set(false, false);
             if (shield != null) shield.Dispose();
         }
 

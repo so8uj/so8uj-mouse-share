@@ -95,6 +95,8 @@ namespace So8uj.MouseShare
                 BinaryReader r = Net.Unpack(ch.Receive(1024), out type);
                 if (type != Msg.Auth) throw new IOException("Unexpected message.");
                 string name = r.ReadString();
+                // Older copies send only the name.
+                string version = r.BaseStream.Position < r.BaseStream.Length ? "version " + r.ReadString() : "an old version";
                 Interlocked.Decrement(ref pending);
                 counted = false;
 
@@ -110,7 +112,7 @@ namespace So8uj.MouseShare
                     ch.Send(Net.Pack(Msg.Welcome, null));
                     SendNeighbors();
                 }
-                Say(name + " connected.");
+                Say(name + " connected, running " + version + ".");
                 Notify();
 
                 while (!stopped)

@@ -50,6 +50,12 @@ namespace So8uj.MouseShare
             }
         }
 
+        /// <summary>Version of the copy the service runs, or null if it cannot be read.</summary>
+        public static string InstalledVersion
+        {
+            get { return File.Exists(Exe) ? FileVersionInfo.GetVersionInfo(Exe).FileVersion : null; }
+        }
+
         /// <summary>Runs this program as administrator. False if refused or failed.</summary>
         public static bool Elevate(string arguments)
         {
@@ -367,7 +373,28 @@ namespace So8uj.MouseShare
         public void Mouse(uint flags, int data) { Attach(); Native.Mouse(flags, data, 0, 0); }
         public void Key(int vk, int scan, bool extended, bool down) { Attach(); Native.Key(vk, scan, extended, down); }
         public void SetShield(bool on) { }   // only the Main PC needs it
-        public void ForcePointer(bool on) { Attach(); Native.ForcePointer(on); }
+        private bool linked, controlled;
+
+        public void Linked(bool on)
+        {
+            linked = on;
+            PointerOverlay.Set(linked, controlled);
+        }
+
+        public void ForcePointer(bool on)
+        {
+            controlled = on;
+            Attach();
+            Native.ForcePointer(on);
+            PointerOverlay.Set(linked, controlled);
+        }
+
+        public string Describe()
+        {
+            Attach();
+            return "Version " + Application.ProductVersion + " (service)" + (controlled ? ", controlled" : ", waiting") +
+                ", " + PointerOverlay.Describe() + ", Mouse Keys " + (Native.MouseKeysOn() ? "on" : "off");
+        }
 
         public string GetClipboard()
         {

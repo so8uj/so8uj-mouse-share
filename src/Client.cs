@@ -19,6 +19,7 @@ namespace So8uj.MouseShare
         private bool active, hasLeft, hasRight;
         private Channel channel;
         private bool wasUp;
+        private string described;
         private volatile bool stopped;
 
         public event Action<string> Log;
@@ -97,7 +98,11 @@ namespace So8uj.MouseShare
                 tcp.EndConnect(ar);
                 ch = Channel.Open(tcp, password, false);
                 channel = ch;
-                ch.Send(Net.Pack(Msg.Auth, delegate(BinaryWriter w) { w.Write(name); }));
+                ch.Send(Net.Pack(Msg.Auth, delegate(BinaryWriter w)
+                {
+                    w.Write(name);
+                    w.Write(System.Windows.Forms.Application.ProductVersion);
+                }));
 
                 while (!stopped)
                 {
@@ -108,6 +113,9 @@ namespace So8uj.MouseShare
                         up = wasUp = true;
                         LastAddress = host;
                         Say("Connected to " + host + ".");
+                        desktop.Linked(true);
+                        described = null;
+                        Diagnose();
                         Raise(true);
                         Action<string> found = Found;
                         if (found != null) found(host);
@@ -120,6 +128,7 @@ namespace So8uj.MouseShare
                 ReleaseAll();
                 active = false;
                 desktop.ForcePointer(false);
+                desktop.Linked(false);
                 if (ch != null) ch.Dispose();
                 tcp.Close();
                 if (up) Raise(false);
@@ -133,6 +142,7 @@ namespace So8uj.MouseShare
                 case Msg.Ping:
                     // Answer the heartbeat, otherwise the Main PC thinks we are gone.
                     ch.Send(Net.Pack(Msg.Ping, null));
+                    Diagnose();
                     break;
                 case Msg.Neighbors:
                     hasLeft = r.ReadBoolean();
@@ -145,6 +155,7 @@ namespace So8uj.MouseShare
                     Rectangle s = desktop.Screen;
                     active = true;
                     desktop.ForcePointer(true);   // before moving, so the pointer appears
+                    Diagnose();
                     desktop.MoveMouse(side > 0 ? s.Left + 2 : s.Right - 3, s.Top + (int)(y * (s.Height - 1)));
                     break;
                 }
@@ -227,6 +238,15 @@ namespace So8uj.MouseShare
             keys.Clear();
             foreach (uint b in buttons) desktop.Mouse((b & 0xFFFF) << 1, (int)(b >> 16));  // "up" = "down" << 1
             buttons.Clear();
+        }
+
+        /// <summary>Logs the pointer state whenever it changes, e.g. after unplugging a mouse.</summary>
+        private void Diagnose()
+        {
+            string now = desktop.Describe();
+            if (now == described) return;
+            described = now;
+            Say(now + ".");
         }
 
         private void Say(string s) { Action<string> h = Log; if (h != null) h(s); }

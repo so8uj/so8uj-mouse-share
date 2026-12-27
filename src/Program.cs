@@ -1,4 +1,6 @@
 using System;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
@@ -8,8 +10,8 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Share one keyboard and mouse between PCs - https://so8uj.com")]
 [assembly: AssemblyCompany("Sobuj (so8uj)")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Sobuj")]
-[assembly: AssemblyVersion("1.4.1.0")]
-[assembly: AssemblyFileVersion("1.4.1.0")]
+[assembly: AssemblyVersion("1.4.6.0")]
+[assembly: AssemblyFileVersion("1.4.6.0")]
 
 namespace So8uj.MouseShare
 {
@@ -22,13 +24,9 @@ namespace So8uj.MouseShare
         {
             if (args.Length > 0 && args[0] != "--minimized") return Background(args);
             bool first;
-            using (new Mutex(true, "so8uj.MouseShare", out first))
+            using (Mutex mutex = new Mutex(true, "so8uj.MouseShare", out first))
             {
-                if (!first)
-                {
-                    MessageBox.Show("Mouse Share is already running. Look in the system tray.", Title);
-                    return 0;
-                }
+                if (!first && !ReplaceRunningCopy(mutex)) return 0;
                 Native.MakeDpiAware();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
@@ -36,6 +34,35 @@ namespace So8uj.MouseShare
                 Application.Run(new ApplicationContext(form));
             }
             return 0;
+        }
+
+        /// <summary>
+        /// The app stays in the tray when its window is closed, so starting a newer copy
+        /// would otherwise leave the old one running without anyone noticing.
+        /// </summary>
+        private static bool ReplaceRunningCopy(Mutex mutex)
+        {
+            if (MessageBox.Show("Mouse Share is already running in the system tray (it may be an older version).\n\n" +
+                    "Close it and open this version " + Application.ProductVersion + " instead?",
+                    Title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return false;
+
+            Process me = Process.GetCurrentProcess();
+            foreach (Process other in Process.GetProcesses())
+            {
+                if (other.Id == me.Id || other.SessionId != me.SessionId ||
+                    !other.ProcessName.StartsWith("so8ujMouseShare", StringComparison.OrdinalIgnoreCase)) continue;
+                try
+                {
+                    other.Kill();
+                    other.WaitForExit(5000);
+                }
+                catch (Win32Exception) { }               // the service's copy: not ours to close
+                catch (InvalidOperationException) { }    // already gone
+            }
+            try { if (mutex.WaitOne(3000)) return true; }
+            catch (AbandonedMutexException) { return true; }
+            MessageBox.Show("The other copy could not be closed. End it in Task Manager, then try again.", Title);
+            return false;
         }
 
         /// <summary>The windowless modes: the service, its agent and the administrator tasks.</summary>

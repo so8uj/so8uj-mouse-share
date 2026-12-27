@@ -15,6 +15,8 @@ namespace So8uj.MouseShare
             public string Clip;
             public bool Shielded, Pointer;
             public void ForcePointer(bool on) { Pointer = on; }
+            public void Linked(bool on) { }
+            public string Describe() { return "test screen"; }
             public readonly List<string> Events = new List<string>();
 
             public Rectangle Screen { get { return Bounds; } }
