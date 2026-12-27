@@ -8,8 +8,8 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Share one keyboard and mouse between PCs - https://so8uj.com")]
 [assembly: AssemblyCompany("Sobuj (so8uj)")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Sobuj")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.4.1.0")]
+[assembly: AssemblyFileVersion("1.4.1.0")]
 
 namespace So8uj.MouseShare
 {

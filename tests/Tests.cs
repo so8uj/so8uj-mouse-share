@@ -13,7 +13,8 @@ namespace So8uj.MouseShare
             public Rectangle Bounds;
             public Point Position;
             public string Clip;
-            public bool Shielded;
+            public bool Shielded, Pointer;
+            public void ForcePointer(bool on) { Pointer = on; }
             public readonly List<string> Events = new List<string>();
 
             public Rectangle Screen { get { return Bounds; } }
@@ -71,6 +72,7 @@ namespace So8uj.MouseShare
 
                     Check("right edge switches to PC2", () => host.MouseMove(1925, 540) && host.Target == "PC2" && main.Shielded);
                     Check("PC2 cursor enters at its left edge", () => other.Cursor.X == 2 && other.Cursor.Y > 350 && other.Cursor.Y < 370);
+                    Check("PC2 pointer is made visible", () => other.Pointer);
                     Check("clipboard goes to PC2", () => other.Clip == "from main");
 
                     host.MouseMove(960 + 100, 540 + 50);   // relative to the parked centre
@@ -91,6 +93,7 @@ namespace So8uj.MouseShare
                     Check("left edge of PC2 returns to Main", () => host.Target == Host.Self && !main.Shielded);
                     Check("cursor re-enters Main at its right edge", () => main.Cursor.X == 1917);
                     Check("held key is released on PC2", () => other.Saw("key 65 up"));
+                    Check("PC2 pointer setting is restored", () => !other.Pointer);
                     Check("clipboard comes back", () => main.Clip == "from pc2");
 
                     host.Place("PC2", 0);

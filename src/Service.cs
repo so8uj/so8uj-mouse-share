@@ -367,6 +367,7 @@ namespace So8uj.MouseShare
         public void Mouse(uint flags, int data) { Attach(); Native.Mouse(flags, data, 0, 0); }
         public void Key(int vk, int scan, bool extended, bool down) { Attach(); Native.Key(vk, scan, extended, down); }
         public void SetShield(bool on) { }   // only the Main PC needs it
+        public void ForcePointer(bool on) { Attach(); Native.ForcePointer(on); }
 
         public string GetClipboard()
         {

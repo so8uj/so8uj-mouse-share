@@ -13,6 +13,7 @@ Each of these happens only when you ask for it:
 | You choose             | Change                                                    |
 | ---------------------- | --------------------------------------------------------- |
 | Start with Windows     | One entry under `HKCU\...\CurrentVersion\Run`              |
+| Control this PC        | Windows Mouse Keys is on while controlled, then restored   |
 | Allow / Block          | A Windows Firewall rule for this exe                      |
 | Work on lock screen    | A Windows service and a copy of the exe in Program Files  |
 

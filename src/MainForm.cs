@@ -500,6 +500,7 @@ namespace So8uj.MouseShare
             if (client != null) client.Dispose();
             client = null;
             clientConnected = false;
+            Native.ForcePointer(false);
         }
 
         private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)

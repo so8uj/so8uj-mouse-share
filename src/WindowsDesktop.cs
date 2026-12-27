@@ -22,6 +22,8 @@ namespace So8uj.MouseShare
         public void Mouse(uint flags, int data) { Native.Mouse(flags, data, 0, 0); }
         public void Key(int vk, int scan, bool extended, bool down) { Native.Key(vk, scan, extended, down); }
 
+        public void ForcePointer(bool on) { Native.ForcePointer(on); }
+
         public void SetShield(bool on)
         {
             Post(delegate
@@ -76,7 +78,11 @@ namespace So8uj.MouseShare
             return ui.InvokeRequired ? ui.Invoke(f) : f();
         }
 
-        public void Dispose() { if (shield != null) shield.Dispose(); }
+        public void Dispose()
+        {
+            Native.ForcePointer(false);
+            if (shield != null) shield.Dispose();
+        }
 
         /// <summary>Almost invisible full screen window with an empty cursor. Never takes focus.</summary>
         private sealed class Shield : Form

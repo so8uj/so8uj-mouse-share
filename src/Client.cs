@@ -119,6 +119,7 @@ namespace So8uj.MouseShare
             {
                 ReleaseAll();
                 active = false;
+                desktop.ForcePointer(false);
                 if (ch != null) ch.Dispose();
                 tcp.Close();
                 if (up) Raise(false);
@@ -143,6 +144,7 @@ namespace So8uj.MouseShare
                     double y = r.ReadDouble();
                     Rectangle s = desktop.Screen;
                     active = true;
+                    desktop.ForcePointer(true);   // before moving, so the pointer appears
                     desktop.MoveMouse(side > 0 ? s.Left + 2 : s.Right - 3, s.Top + (int)(y * (s.Height - 1)));
                     break;
                 }
@@ -172,6 +174,7 @@ namespace So8uj.MouseShare
                     ReleaseAll();
                     if (active) SendClipboard(ch);
                     active = false;
+                    desktop.ForcePointer(false);
                     break;
                 case Msg.Clipboard:
                     desktop.SetClipboard(r.ReadString());

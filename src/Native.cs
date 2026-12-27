@@ -87,6 +87,51 @@ namespace So8uj.MouseShare
             DwmSetWindowAttribute(window, 36, ref text, 4);
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MOUSEKEYS
+        {
+            public uint cbSize, dwFlags, iMaxSpeed, iTimeToMaxSpeed, iCtrlSpeed, dwReserved1, dwReserved2;
+        }
+
+        [DllImport("user32.dll", EntryPoint = "SystemParametersInfo")]
+        public static extern bool MouseKeysInfo(uint action, uint size, ref MOUSEKEYS keys, uint update);
+
+        private static MOUSEKEYS before;
+        private static bool forced;
+        private static readonly object pointerLock = new object();
+
+        /// <summary>
+        /// Windows hides the pointer on a PC with no mouse attached. It does draw it while
+        /// "Mouse Keys" is on, so that is switched on while the PC is controlled and put back
+        /// afterwards. The change is not saved to the user's profile.
+        /// </summary>
+        public static void ForcePointer(bool on)
+        {
+            const uint SPI_GETMOUSEKEYS = 0x36, SPI_SETMOUSEKEYS = 0x37;
+            const uint MKF_MOUSEKEYSON = 0x1, MKF_AVAILABLE = 0x2;
+            lock (pointerLock)
+            {
+                if (on == forced) return;
+                uint size = (uint)Marshal.SizeOf(typeof(MOUSEKEYS));
+                if (on)
+                {
+                    before = new MOUSEKEYS();
+                    before.cbSize = size;
+                    if (!MouseKeysInfo(SPI_GETMOUSEKEYS, size, ref before, 0)) return;
+                    MOUSEKEYS keys = before;
+                    keys.dwFlags |= MKF_MOUSEKEYSON | MKF_AVAILABLE;
+                    if (keys.iMaxSpeed < 10) keys.iMaxSpeed = 40;
+                    if (keys.iTimeToMaxSpeed < 1000) keys.iTimeToMaxSpeed = 3000;
+                    forced = MouseKeysInfo(SPI_SETMOUSEKEYS, size, ref keys, 0);
+                }
+                else
+                {
+                    MouseKeysInfo(SPI_SETMOUSEKEYS, size, ref before, 0);
+                    forced = false;
+                }
+            }
+        }
+
         public static void MakeDpiAware()
         {
             // Per-monitor V2, so cursor coordinates are real pixels on scaled screens.
