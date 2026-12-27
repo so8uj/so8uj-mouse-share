@@ -1,0 +1,37 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write   # needed to publish a release
+  id-token: write       # proves the exe was built here from this source
+  attestations: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and test
+        shell: cmd
+        run: build.bat test
+
+      - name: Record where the exe was built
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: bin/so8ujMouseShare.exe
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $hash = (Get-FileHash bin/so8ujMouseShare.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  so8ujMouseShare.exe" | Out-File -Encoding ascii bin/SHA256SUMS.txt
+          gh release create "$env:GITHUB_REF_NAME" bin/so8ujMouseShare.exe bin/SHA256SUMS.txt --generate-notes
